@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Premium Finance | Gestão 360°</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1; --success: #10b981; --danger: #ef4444;
+            --bg: #f8fafc; --card-bg: #ffffff; --text-main: #1e293b;
+            --text-sub: #64748b; --radius: 16px;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+        }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text-main); margin: 0; overflow-x: hidden; }
+        
+        .header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 25px 15px; text-align: center; }
+        .header h1 { margin: 0; font-size: 1.3rem; }
+        .header p { margin: 5px 0 0; font-size: 0.8rem; color: #94a3b8; }
+
+        .tabs { 
+            display: flex; justify-content: space-around; background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px); padding: 8px; position: sticky; top: 0; z-index: 1000;
+            margin: -15px 10px 15px; border-radius: 12px; box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,0.3);
+        }
+        .tab-btn { 
+            flex: 1; padding: 8px 2px; border: none; background: none; cursor: pointer; font-weight: 600; 
+            color: var(--text-sub); font-size: 0.6rem; display: flex; flex-direction: column; align-items: center; transition: all 0.2s; border-radius: 8px;
+        }
+        .tab-btn span { font-size: 1rem; margin-bottom: 2px; }
+        .tab-btn.active { background: var(--primary); color: white; }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 0 12px; }
+        .aba-conteudo { display: none; animation: fadeIn 0.3s ease; }
+        .aba-conteudo.active { display: block; }
+
+        .card { background: var(--card-bg); padding: 15px; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 15px; border: 1px solid #f1f5f9; }
+        h3 { margin: 0 0 15px 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+        
+        .extra-box { background: linear-gradient(135deg, var(--success) 0%, #059669 100%); color: white; padding: 15px; border-radius: 12px; text-align: center; margin-bottom: 15px; font-weight: bold; }
+
+        .input-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+        input { padding: 10px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 0.9rem; width: 100%; transition: 0.2s; }
+        input:focus { outline: none; border-color: var(--primary); }
+
+        .btn-del { background: #fff1f2; border: none; color: var(--danger); min-width: 35px; height: 35px; border-radius: 8px; cursor: pointer; }
+        .btn-add { background: #f1f5f9; color: var(--primary); border: 2px dashed #cbd5e1; padding: 10px; border-radius: 10px; cursor: pointer; width: 100%; font-weight: 700; font-size: 0.85rem; }
+
+        .total-badge { background: #f0fdf4; color: var(--success); padding: 12px; border-radius: 12px; text-align: center; margin-top: 5px; }
+        .grid, .grid-3 { display: grid; grid-template-columns: 1fr; gap: 15px; }
+
+        @media (min-width: 768px) {
+            .grid { grid-template-columns: 1fr 1fr; }
+            .grid-3 { grid-template-columns: 1.6fr 1fr; }
+            .tab-btn { font-size: 0.85rem; flex-direction: row; gap: 8px; padding: 10px; }
+        }
+
+        .chart-box { position: relative; height: 220px; width: 100%; }
+        .chart-container-global { max-width: 500px; margin: 0 auto; height: 200px; }
+        input.pct-input { width: 55px !important; text-align: center; padding: 4px; background: #eef2ff; border: none; font-weight: bold; border-radius: 4px; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Premium Finance</h1>
+    <p>Gestão Patrimonial 360°</p>
+</div>
+
+<nav class="tabs">
+    <button class="tab-btn active" onclick="abrirAba(event, 'aba-receita')"><span>💰</span>Renda</button>
+    <button class="tab-btn" onclick="abrirAba(event, 'aba-familia')"><span>🏠</span>Casa</button>
+    <button class="tab-btn" onclick="abrirAba(event, 'aba-diversao')"><span>🎡</span>Lazer</button>
+    <button class="tab-btn" onclick="abrirAba(event, 'aba-investir')"><span>📈</span>Inv.</button>
+    <button class="tab-btn" onclick="abrirAba(event, 'aba-doar')"><span>🎁</span>Doar</button>
+</nav>
+
+<div class="container">
+    <div class="extra-box" id="box-extra">
+        Líquido Extras: <span id="valor-extra-real">R$ 0,00</span>
+    </div>
+
+    <div id="aba-receita" class="aba-conteudo active">
+        <div class="grid">
+            <div class="card">
+                <h3>💵 Fontes de Renda</h3>
+                <div id="lista-renda"></div>
+                <button class="btn-add" onclick="addLinhaRenda()">+ Adicionar Renda</button>
+                <div style="margin-top:15px; display:flex; gap:10px; font-size:0.75rem; color:var(--text-sub);">
+                    <div>Diz. <input type="number" id="p-dizimo" class="pct-input" value="10" oninput="calcularGeral()">%</div>
+                    <div>Ofer. <input type="number" id="p-oferta" class="pct-input" value="1.6" oninput="calcularGeral()">%</div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>📊 Resumo</h3>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                    <div style="display:flex; justify-content:space-between; font-size:0.85rem;"><span>Bruto:</span> <span id="res-bruta">R$ 0,00</span></div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--danger)"><span>Dízimo:</span> <span id="res-v-dizimo">- R$ 0,00</span></div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--danger)"><span>Oferta:</span> <span id="res-v-oferta">- R$ 0,00</span></div>
+                    <div class="total-badge">
+                        <span style="font-size:0.65rem; display:block; opacity:0.7;">RENDA LÍQUIDA</span>
+                        <strong id="res-liquida" style="font-size:1.2rem;">R$ 0,00</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="aba-familia" class="aba-conteudo">
+        <div class="grid-3">
+            <div class="card">
+                <h3>🏠 Casa (<input type="number" id="p-fam" class="pct-input" value="60" oninput="calcularGeral()">%)</h3>
+                <p style="font-size:0.8rem; margin-bottom:10px;">Saldo: <strong id="limite-familia">R$ 0,00</strong></p>
+                <div id="lista-gastos-fam"></div>
+                <button class="btn-add" onclick="addLinhaGasto('lista-gastos-fam', 'val-fam', 'desc-fam')">+ Novo Item</button>
+            </div>
+            <div class="card"><div class="chart-box"><canvas id="donutFam"></canvas></div></div>
+        </div>
+    </div>
+
+    <div id="aba-diversao" class="aba-conteudo">
+        <div class="grid-3">
+            <div class="card">
+                <h3>🎡 Lazer (<input type="number" id="p-div" class="pct-input" value="10" oninput="calcularGeral()">%)</h3>
+                <p style="font-size:0.8rem; margin-bottom:10px;">Saldo: <strong id="limite-diversao">R$ 0,00</strong></p>
+                <div id="lista-gastos-div"></div>
+                <button class="btn-add" onclick="addLinhaGasto('lista-gastos-div', 'val-div', 'desc-div')">+ Novo Item</button>
+            </div>
+            <div class="card"><div class="chart-box"><canvas id="donutDiv"></canvas></div></div>
+        </div>
+    </div>
+
+    <div id="aba-investir" class="aba-conteudo">
+        <div class="grid-3">
+            <div class="card">
+                <h3>📈 Inv. (<input type="number" id="p-inv" class="pct-input" value="20" oninput="calcularGeral()">%)</h3>
+                <p style="font-size:0.8rem; margin-bottom:10px;">Saldo: <strong id="limite-investir">R$ 0,00</strong></p>
+                <div id="lista-gastos-inv"></div>
+                <button class="btn-add" onclick="addLinhaGasto('lista-gastos-inv', 'val-inv', 'desc-inv')">+ Novo Item</button>
+            </div>
+            <div class="card"><div class="chart-box"><canvas id="donutInv"></canvas></div></div>
+        </div>
+    </div>
+
+    <div id="aba-doar" class="aba-conteudo">
+        <div class="grid-3">
+            <div class="card">
+                <h3>🎁 Doar (<input type="number" id="p-doa" class="pct-input" value="10" oninput="calcularGeral()">%)</h3>
+                <p style="font-size:0.8rem; margin-bottom:10px;">Saldo: <strong id="limite-doar">R$ 0,00</strong></p>
+                <div id="lista-gastos-doa"></div>
+                <button class="btn-add" onclick="addLinhaGasto('lista-gastos-doa', 'val-doa', 'desc-doa')">+ Novo Item</button>
+            </div>
+            <div class="card"><div class="chart-box"><canvas id="donutDoa"></canvas></div></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom:10px;">🗺️ Visão Global</h3>
+        <div class="chart-container-global">
+            <canvas id="graficoGlobal"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    let chart;
+    let donuts = { fam: null, div: null, inv: null, doa: null };
+    const cores = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+
+    function abrirAba(evt, nomeAba) {
+        document.querySelectorAll(".aba-conteudo").forEach(c => c.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.getElementById(nomeAba).classList.add("active");
+        evt.currentTarget.classList.add("active");
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+    }
+
+    function addLinhaRenda(nome = "", valor = 0) {
+        const div = document.createElement('div'); div.className = 'input-row';
+        div.innerHTML = `<input type="text" class="desc-renda" placeholder="Renda" value="${nome}" oninput="calcularGeral()" style="flex:2">
+                         <input type="number" class="val-renda" value="${valor}" oninput="calcularGeral()" style="flex:1.2" inputmode="decimal">
+                         <button class="btn-del" onclick="removerLinha(this)">×</button>`;
+        document.getElementById('lista-renda').appendChild(div);
+    }
+
+    function addLinhaGasto(id, clVal, clDesc, nome = "", valor = 0) {
+        const div = document.createElement('div'); div.className = 'input-row';
+        div.innerHTML = `<input type="text" class="${clDesc}" placeholder="Item" value="${nome}" oninput="calcularGeral()" style="flex:2">
+                         <input type="number" class="${clVal}" value="${valor}" oninput="calcularGeral()" style="flex:1.2" inputmode="decimal">
+                         <button class="btn-del" onclick="removerLinha(this)">×</button>`;
+        document.getElementById(id).appendChild(div);
+    }
+
+    function removerLinha(btn) { btn.parentElement.remove(); calcularGeral(); }
+    function formatarMoeda(v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+
+    function calcularGeral() {
+        let bruta = 0; 
+        document.querySelectorAll('.val-renda').forEach(i => bruta += parseFloat(i.value || 0));
+        
+        const pDiz = parseFloat(document.getElementById('p-dizimo').value || 0) / 100;
+        const pOfe = parseFloat(document.getElementById('p-oferta').value || 0) / 100;
+        
+        const vDiz = bruta * pDiz;
+        const vOfe = bruta * pOfe;
+        const liq = bruta - vDiz - vOfe;
+
+        document.getElementById('res-bruta').innerText = formatarMoeda(bruta);
+        document.getElementById('res-v-dizimo').innerText = "- " + formatarMoeda(vDiz);
+        document.getElementById('res-v-oferta').innerText = "- " + formatarMoeda(vOfe);
+        document.getElementById('res-liquida').innerText = formatarMoeda(liq);
+
+        let r = { fam: 0, inv: 0, div: 0, doa: 0 };
+        ['fam', 'div', 'inv', 'doa'].forEach(cat => {
+            let labels = [], valores = [];
+            document.querySelectorAll(`.val-${cat}`).forEach((input, index) => {
+                let v = parseFloat(input.value || 0);
+                let d = document.querySelectorAll(`.desc-${cat}`)[index].value || "Item";
+                r[cat] += v; 
+                if(v > 0) { labels.push(d); valores.push(v); }
+            });
+
+            const metaBase = (parseFloat(document.getElementById(`p-${cat}`).value || 0)/100)*liq;
+            const saldo = metaBase - r[cat];
+            const elId = `limite-${cat.replace('fam','familia').replace('div','diversao').replace('inv','investir').replace('doa','doar')}`;
+            const el = document.getElementById(elId);
+            if(el) {
+                el.innerText = formatarMoeda(saldo);
+                el.style.color = saldo < -0.01 ? 'var(--danger)' : 'var(--success)';
+            }
+            atualizarDonut(cat, labels, valores);
+        });
+
+        const extraReal = liq - (r.fam + r.inv + r.div + r.doa);
+        document.getElementById('valor-extra-real').innerText = formatarMoeda(extraReal);
+        document.getElementById('box-extra').style.background = extraReal < -0.01 ? 'var(--danger)' : 'linear-gradient(135deg, var(--success) 0%, #059669 100%)';
+        
+        atualizarGraficoGlobal(r, liq);
+        salvarDados();
+    }
+
+    // Lista expandida de cores modernas e vibrantes
+const paletaCores = [
+    '#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', 
+    '#ec4899', '#06b6d4', '#f97316', '#14b8a6', '#64748b'
+];
+
+function atualizarDonut(cat, labels, data) {
+    const canvasId = `donut${cat.charAt(0).toUpperCase() + cat.slice(1)}`;
+    const canvas = document.getElementById(canvasId);
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    
+    if (donuts[cat]) donuts[cat].destroy();
+
+    // Cria uma variação da paleta para cada categoria (rotaciona as cores)
+    // Assim, cada aba começa com uma cor diferente
+    const offsets = { fam: 0, div: 2, inv: 4, doa: 6 };
+    const corInicial = offsets[cat] || 0;
+    const coresRotacionadas = [...paletaCores.slice(corInicial), ...paletaCores.slice(0, corInicial)];
+
+    donuts[cat] = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: data.length === 0 ? ['Vazio'] : labels,
+            datasets: [{ 
+                data: data.length === 0 ? [1] : data, 
+                backgroundColor: data.length === 0 ? ['#f1f5f9'] : coresRotacionadas, 
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: { 
+            cutout: '70%', 
+            maintainAspectRatio: false, 
+            plugins: { 
+                legend: { 
+                    position: 'bottom', 
+                    labels: { boxWidth: 8, font: { size: 10 }, padding: 15 } 
+                } 
+            } 
+        }
+    });
+}
+
+    function atualizarGraficoGlobal(r, max) {
+        const ctx = document.getElementById('graficoGlobal').getContext('2d');
+        if (chart) chart.destroy();
+        chart = new Chart(ctx, {
+            type: 'bar', 
+            data: { 
+                labels: ['Casa', 'Lazer', 'Inv.', 'Doar'], 
+                datasets: [{ data: [r.fam, r.div, r.inv, r.doa], backgroundColor: ['#6366f1', '#f59e0b', '#10b981', '#ec4899'], borderRadius: 5 }] 
+            },
+            options: { 
+                indexAxis: 'y', maintainAspectRatio: false,
+                scales: { x: { display: false }, y: { grid: { display: false } } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    function salvarDados() {
+        const getItems = (id, clDesc, clVal) => Array.from(document.querySelectorAll(`${id} .input-row`)).map(row => ({ nome: row.querySelector(clDesc).value, valor: row.querySelector(clVal).value }));
+        const dados = {
+            rendas: getItems('#lista-renda', '.desc-renda', '.val-renda'),
+            pDizimo: document.getElementById('p-dizimo').value,
+            pOferta: document.getElementById('p-oferta').value,
+            pFam: document.getElementById('p-fam').value,
+            pDiv: document.getElementById('p-div').value,
+            pInv: document.getElementById('p-inv').value,
+            pDoa: document.getElementById('p-doa').value,
+            gastosFam: getItems('#lista-gastos-fam', '.desc-fam', '.val-fam'),
+            gastosDiv: getItems('#lista-gastos-div', '.desc-div', '.val-div'),
+            gastosInv: getItems('#lista-gastos-inv', '.desc-inv', '.val-inv'),
+            gastosDoa: getItems('#lista-gastos-doa', '.desc-doa', '.val-doa')
+        };
+        localStorage.setItem('premiumFinV5', JSON.stringify(dados));
+    }
+
+    function carregarDados() {
+        const d = JSON.parse(localStorage.getItem('premiumFinV5'));
+        if (!d) { addLinhaRenda("Salário", 0); return; }
+        document.getElementById('p-dizimo').value = d.pDizimo;
+        document.getElementById('p-oferta').value = d.pOferta;
+        document.getElementById('p-fam').value = d.pFam;
+        document.getElementById('p-div').value = d.pDiv;
+        document.getElementById('p-inv').value = d.pInv;
+        document.getElementById('p-doa').value = d.pDoa || 10;
+        d.rendas.forEach(r => addLinhaRenda(r.nome, r.valor));
+        d.gastosFam.forEach(g => addLinhaGasto('lista-gastos-fam', 'val-fam', 'desc-fam', g.nome, g.valor));
+        d.gastosDiv.forEach(g => addLinhaGasto('lista-gastos-div', 'val-div', 'desc-div', g.nome, g.valor));
+        d.gastosInv.forEach(g => addLinhaGasto('lista-gastos-inv', 'val-inv', 'desc-inv', g.nome, g.valor));
+        if(d.gastosDoa) d.gastosDoa.forEach(g => addLinhaGasto('lista-gastos-doa', 'val-doa', 'desc-doa', g.nome, g.valor));
+    }
+
+    window.onload = () => { carregarDados(); calcularGeral(); };
+</script>
+</body>
+</html>
